@@ -1,22 +1,22 @@
-import Image from "next/image";
 import Link from "next/link";
-import { coverPhoto, stayPath } from "@/data/stays";
-import type { Stay } from "@/data/types";
+import type { Stay } from "@/lib/content-types";
 import { cn } from "@/lib/cn";
+import { stayPath } from "@/lib/site";
 import { DoorPlate } from "./door-plate";
+import { StayImage } from "./stay-image";
 
 type StayCardProps = {
   stay: Stay;
   /** Bigger homes get bigger cards. */
   size?: "lg" | "md";
-  /** The image's rendered width at each breakpoint, for next/image. */
+  /** The image's rendered width at each breakpoint. */
   sizes: string;
   headingLevel?: "h2" | "h3" | "h4";
   className?: string;
 };
 
 export function StayCard({ stay, size = "md", sizes, headingLevel: Heading = "h3", className }: StayCardProps) {
-  const photo = coverPhoto(stay.slug);
+  const photo = stay.photos[0];
   const floor = stay.floor.split(",")[0];
 
   return (
@@ -27,16 +27,17 @@ export function StayCard({ stay, size = "md", sizes, headingLevel: Heading = "h3
           size === "lg" ? "aspect-[4/3]" : "aspect-[3/2]",
         )}
       >
-        <Image
-          src={photo.src}
-          alt={`Inside ${stay.name}`}
-          fill
-          sizes={sizes}
-          placeholder="blur"
-          blurDataURL={photo.blurDataURL}
-          className="object-cover transition-transform duration-700 ease-soft group-hover:scale-[1.025]"
-        />
-        <DoorPlate unit={stay.unit} size={size === "lg" ? "md" : "sm"} className="absolute left-3 top-3" />
+        {photo ? (
+          <StayImage
+            photo={photo}
+            alt={photo.alt || `Inside ${stay.name}`}
+            sizes={sizes}
+            className="transition-[filter] duration-300 group-hover:brightness-[0.92]"
+          />
+        ) : null}
+        {stay.unit ? (
+          <DoorPlate unit={stay.unit} size={size === "lg" ? "md" : "sm"} className="absolute left-3 top-3" />
+        ) : null}
       </div>
 
       <Heading
@@ -47,16 +48,17 @@ export function StayCard({ stay, size = "md", sizes, headingLevel: Heading = "h3
       >
         <Link
           href={stayPath(stay)}
+          prefetch={false}
           className="outline-none decoration-2 underline-offset-[6px] group-hover:underline after:absolute after:inset-0 after:rounded-lg focus-visible:after:outline-2 focus-visible:after:outline-offset-4 focus-visible:after:outline-ink"
         >
           {stay.name}
         </Link>
       </Heading>
-      <p className="mt-2.5 text-muted">{stay.tagline}</p>
+      {stay.tagline ? <p className="mt-2.5 text-muted">{stay.tagline}</p> : null}
       <ul className="mt-4 flex flex-wrap gap-2 text-sm" aria-label={`${stay.name} at a glance`}>
-        <li className="rounded-full bg-lilac px-3 py-1 font-medium">{stay.type}</li>
+        {stay.type ? <li className="rounded-full bg-lilac px-3 py-1 font-medium">{stay.type}</li> : null}
         <li className="rounded-full border border-line px-3 py-1">Sleeps {stay.guests}</li>
-        <li className="rounded-full border border-line px-3 py-1">{floor}</li>
+        {floor ? <li className="rounded-full border border-line px-3 py-1">{floor}</li> : null}
       </ul>
     </article>
   );

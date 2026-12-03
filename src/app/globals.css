@@ -86,6 +86,11 @@
     outline-color: var(--color-mustard);
   }
 
+  /* Dialogs opened from dark sections sit on paper again. */
+  .on-ink dialog :focus-visible {
+    outline-color: var(--color-ink);
+  }
+
   ::selection {
     background-color: var(--color-mustard);
     color: var(--color-ink);

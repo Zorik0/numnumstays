@@ -1,12 +1,12 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Pause, Play } from "lucide-react";
-import type { Photo } from "@/data/types";
+import type { Photo } from "@/lib/content-types";
 import { cn } from "@/lib/cn";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
+import { StayImage } from "./stay-image";
 import { textLink } from "./ui";
 
 export type HeroSlide = {
@@ -93,29 +93,23 @@ export function HeroPicker({ slides }: { slides: HeroSlide[] }) {
       }}
     >
       <div id="hero-window" role="tabpanel" aria-labelledby={`hero-tab-${active}`} className="relative">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -inset-x-8 bottom-[-6%] top-[18%] rounded-[50%] bg-mustard/25 blur-3xl"
-        />
         <Link
           href={current.href}
+          prefetch={false}
           aria-label={`See ${current.name}`}
           className="relative block aspect-square overflow-hidden rounded-xl bg-ink-raised"
         >
           {slides.map((slide, index) =>
             loaded.has(index) ? (
-              <Image
+              <StayImage
                 key={slide.slug}
-                src={slide.photo.src}
+                photo={slide.photo}
                 alt=""
-                fill
                 sizes="(min-width: 640px) 32rem, 92vw"
-                placeholder="blur"
-                blurDataURL={slide.photo.blurDataURL}
-                loading={index === 0 ? "eager" : "lazy"}
-                fetchPriority={index === 0 ? "high" : "auto"}
+                eager={index === 0}
+                priority={index === 0}
                 className={cn(
-                  "object-cover transition-[opacity,transform] duration-700 ease-soft",
+                  "transition-[opacity,transform] duration-700 ease-soft",
                   index === active ? "scale-100 opacity-100" : "scale-[1.03] opacity-0",
                 )}
               />
@@ -145,7 +139,7 @@ export function HeroPicker({ slides }: { slides: HeroSlide[] }) {
             {current.type}, sleeps {current.guests}
           </p>
         </div>
-        <Link href={current.href} className={cn("shrink-0 pb-0.5 text-white", textLink)}>
+        <Link href={current.href} prefetch={false} className={cn("shrink-0 pb-0.5 text-white", textLink)}>
           See this stay
         </Link>
       </div>

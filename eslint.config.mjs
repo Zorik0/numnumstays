@@ -12,7 +12,16 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Supabase Edge Functions run on Deno and are checked by Supabase, not this app.
+    "supabase/**",
   ]),
+  {
+    rules: {
+      // Photos come ready-sized from Supabase Storage (see src/components/stay-image.tsx),
+      // so plain <img> is intended: next/image would route them through Vercel's metered optimiser.
+      "@next/next/no-img-element": "off",
+    },
+  },
 ]);
 
 export default eslintConfig;

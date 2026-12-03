@@ -4,24 +4,27 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { Menu, Phone, X } from "lucide-react";
-import { bookingMessage, primaryPhone, whatsappLink } from "@/data/site";
 import { cn } from "@/lib/cn";
+import { telHref } from "@/lib/site";
 import { BrandIcon } from "./brand-icon";
 import { button } from "./ui";
 import { Wordmark } from "./wordmark";
 
-const nav = [
-  { href: "/#stays", label: "Stays" },
-  { href: "/#value-stays", label: "Value stays" },
-  { href: "/#booking", label: "How to book" },
-  { href: "/about", label: "About" },
-  { href: "/#contact", label: "Contact" },
-];
+export type NavItem = { href: string; label: string };
 
 const iconButton =
   "inline-flex size-11 items-center justify-center rounded-full transition-colors hover:bg-white/10";
 
-export function SiteHeader() {
+export function SiteHeader({
+  nav,
+  whatsappHref,
+  phone,
+}: {
+  nav: NavItem[];
+  whatsappHref: string;
+  /** The main phone number, as shown on the site. */
+  phone?: string;
+}) {
   const pathname = usePathname();
   const menuRef = useRef<HTMLDialogElement>(null);
 
@@ -49,7 +52,7 @@ export function SiteHeader() {
   return (
     <header className="on-ink sticky top-0 z-40 border-b border-white/[0.06] bg-ink text-white">
       <div className="container-page flex h-16 items-center justify-between gap-6">
-        <Link href="/" aria-label="NumNum Stays, home" className="flex items-center">
+        <Link href="/" prefetch={false} aria-label="NumNum Stays, home" className="flex items-center">
           <Wordmark className="h-9 w-auto text-mustard" />
         </Link>
 
@@ -59,6 +62,7 @@ export function SiteHeader() {
               <li key={item.href}>
                 <Link
                   href={item.href}
+                  prefetch={false}
                   className="text-white/75 transition-colors hover:text-white"
                   aria-current={pathname === item.href ? "page" : undefined}
                 >
@@ -73,7 +77,7 @@ export function SiteHeader() {
             so the header keeps to calling and the menu. */}
         <div className="flex items-center gap-1">
           <a
-            href={whatsappLink(bookingMessage)}
+            href={whatsappHref}
             target="_blank"
             rel="noopener noreferrer"
             className={cn(button.primary, "px-4 py-2.5 text-[0.9375rem] max-md:hidden")}
@@ -81,9 +85,11 @@ export function SiteHeader() {
             <BrandIcon name="whatsapp" className="size-4" />
             Book on WhatsApp
           </a>
-          <a href={`tel:${primaryPhone.tel}`} aria-label={`Call ${primaryPhone.display}`} className={cn(iconButton, "md:hidden")}>
-            <Phone className="size-5" aria-hidden="true" />
-          </a>
+          {phone ? (
+            <a href={telHref(phone)} aria-label={`Call ${phone}`} className={cn(iconButton, "md:hidden")}>
+              <Phone className="size-5" aria-hidden="true" />
+            </a>
+          ) : null}
           <button
             type="button"
             onClick={openMenu}
@@ -113,6 +119,7 @@ export function SiteHeader() {
               <li key={item.href} className="border-b border-white/[0.08]">
                 <Link
                   href={item.href}
+                  prefetch={false}
                   onClick={closeMenu}
                   className="block py-4 text-3xl font-semibold tracking-tight"
                 >
@@ -124,7 +131,7 @@ export function SiteHeader() {
         </nav>
         <div className="container-page grid gap-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-6">
           <a
-            href={whatsappLink(bookingMessage)}
+            href={whatsappHref}
             target="_blank"
             rel="noopener noreferrer"
             className={cn(button.primary, "w-full")}
@@ -132,9 +139,11 @@ export function SiteHeader() {
             <BrandIcon name="whatsapp" className="size-5" />
             Book on WhatsApp
           </a>
-          <a href={`tel:${primaryPhone.tel}`} className={cn(button.ghostOnInk, "w-full")}>
-            Call {primaryPhone.display}
-          </a>
+          {phone ? (
+            <a href={telHref(phone)} className={cn(button.ghostOnInk, "w-full")}>
+              Call {phone}
+            </a>
+          ) : null}
         </div>
       </dialog>
     </header>

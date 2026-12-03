@@ -1,10 +1,11 @@
 "use client";
 
-import Image from "next/image";
 import { createContext, use, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Images, X } from "lucide-react";
-import type { Photo } from "@/data/types";
+import type { Photo } from "@/lib/content-types";
 import { cn } from "@/lib/cn";
+import { photoSrcSet, photoUrl } from "@/lib/site";
+import { StayImage } from "./stay-image";
 
 type GalleryContextValue = {
   photos: Photo[];
@@ -40,18 +41,16 @@ export function GalleryProvider({
 }
 
 /** Five chosen photos: a swipeable strip on phones, a mosaic from tablet up. */
-export function StayMosaic({ featured }: { featured: number[] }) {
+export function StayMosaic({ picks }: { picks: Array<{ photo: Photo; index: number }> }) {
   const { photos, open } = useGallery();
-  const picks = featured
-    .map((number) => ({ photo: photos[number - 1], index: number - 1 }))
-    .filter((pick) => pick.photo);
+  if (picks.length === 0) return null;
 
   return (
     <div className="relative">
       <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-2 overflow-x-auto px-4 sm:mx-0 sm:grid sm:h-[min(64vh,36rem)] sm:grid-cols-4 sm:grid-rows-2 sm:overflow-hidden sm:rounded-xl sm:px-0">
         {picks.map(({ photo, index }, position) => (
           <button
-            key={photo.src}
+            key={photo.id}
             type="button"
             onClick={() => open(index)}
             aria-label={`Open photo ${index + 1} of ${photos.length}`}
@@ -60,16 +59,13 @@ export function StayMosaic({ featured }: { featured: number[] }) {
               position === 0 && "sm:col-span-2 sm:row-span-2",
             )}
           >
-            <Image
-              src={photo.src}
+            <StayImage
+              photo={photo}
               alt=""
-              fill
               sizes={position === 0 ? "(min-width: 640px) 50vw, 86vw" : "(min-width: 640px) 25vw, 86vw"}
-              placeholder="blur"
-              blurDataURL={photo.blurDataURL}
-              loading={position === 0 ? "eager" : "lazy"}
-              fetchPriority={position === 0 ? "high" : "auto"}
-              className="object-cover transition-[filter] duration-300 group-hover:brightness-[0.92]"
+              eager={position === 0}
+              priority={position === 0}
+              className="transition-[filter] duration-300 group-hover:brightness-[0.92]"
             />
           </button>
         ))}
@@ -92,21 +88,18 @@ export function PhotoGrid() {
   return (
     <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
       {photos.map((photo, index) => (
-        <li key={photo.src}>
+        <li key={photo.id}>
           <button
             type="button"
             onClick={() => open(index)}
             aria-label={`Open photo ${index + 1} of ${photos.length}`}
             className="group relative block aspect-[3/2] w-full overflow-hidden rounded-md bg-line"
           >
-            <Image
-              src={photo.src}
-              alt=""
-              fill
+            <StayImage
+              photo={photo}
+              alt={photo.alt}
               sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
-              placeholder="blur"
-              blurDataURL={photo.blurDataURL}
-              className="object-cover transition-transform duration-500 ease-soft group-hover:scale-[1.03]"
+              className="transition-[filter] duration-300 group-hover:brightness-[0.92]"
             />
           </button>
         </li>
@@ -218,28 +211,26 @@ function Lightbox({
         }}
       >
         {current ? (
-          <Image
-            key={current.src}
-            src={current.src}
-            alt={`${label}, photo ${index! + 1} of ${count}`}
-            fill
+          <StayImage
+            key={current.id}
+            photo={current}
+            alt={current.alt || `${label}, photo ${index! + 1} of ${count}`}
             sizes="100vw"
-            placeholder="blur"
-            blurDataURL={current.blurDataURL}
+            eager
+            fit="contain"
             draggable={false}
-            className="object-contain px-2 pb-4 sm:px-20 sm:pb-8"
+            className="px-2 pb-4 sm:px-20 sm:pb-8"
           />
         ) : null}
+        {/* The photos either side load in the background, so swiping feels instant. */}
         {neighbours.map((photo) => (
-          <Image
-            key={`preload-${photo.src}`}
-            src={photo.src}
-            alt=""
-            aria-hidden="true"
-            fill
-            sizes="100vw"
-            loading="eager"
-            className="invisible"
+          <link
+            key={`preload-${photo.id}`}
+            rel="preload"
+            as="image"
+            href={photoUrl(photo, 1600)}
+            imageSrcSet={photoSrcSet(photo)}
+            imageSizes="100vw"
           />
         ))}
         <button

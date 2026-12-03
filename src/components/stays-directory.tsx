@@ -1,21 +1,51 @@
-import { groups, staysIn } from "@/data/stays";
+import type { Category, Content, Stay } from "@/lib/content-types";
 import { cn } from "@/lib/cn";
 import { StayCard } from "./stay-card";
 
 type StaysDirectoryProps = {
+  content: Content;
   headingLevel?: "h2" | "h3";
-  /** On phones, show each group as a swipeable row instead of a long list. */
+  /** On phones, show each category as a swipeable row instead of a long list. */
   swipeOnPhones?: boolean;
 };
 
-/** Every stay, grouped into 3 BHK homes, smaller places and value stays. */
-export function StaysDirectory({ headingLevel = "h3", swipeOnPhones = false }: StaysDirectoryProps) {
-  // Each group follows the order in stays.ts, and the first two compact stays get the bigger cards.
-  const homes = staysIn("homes");
-  const compact = staysIn("compact");
-  const value = staysIn("value");
+/** Every published stay, under its category, in the order set in the admin portal. */
+export function StaysDirectory({ content, headingLevel = "h3", swipeOnPhones = false }: StaysDirectoryProps) {
   const cardHeading = headingLevel === "h2" ? "h3" : "h4";
+  const sections = content.categories
+    .map((category) => ({ category, stays: content.stays.filter((stay) => stay.categoryId === category.id) }))
+    // Empty categories stay hidden, so the page never shows a heading with nothing under it.
+    .filter((section) => section.stays.length > 0);
 
+  return (
+    <div className="space-y-14 md:space-y-20 lg:space-y-24">
+      {sections.map(({ category, stays }) => (
+        <CategorySection
+          key={category.id}
+          category={category}
+          stays={stays}
+          headingLevel={headingLevel}
+          cardHeading={cardHeading}
+          swipeOnPhones={swipeOnPhones}
+        />
+      ))}
+    </div>
+  );
+}
+
+function CategorySection({
+  category,
+  stays,
+  headingLevel,
+  cardHeading,
+  swipeOnPhones,
+}: {
+  category: Category;
+  stays: Stay[];
+  headingLevel: "h2" | "h3";
+  cardHeading: "h3" | "h4";
+  swipeOnPhones: boolean;
+}) {
   // From md up both variants are the same grid; they differ only on phones.
   const row = swipeOnPhones
     ? "no-scrollbar -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-4 px-4 pb-2 sm:-mx-6 sm:scroll-px-6 sm:px-6 md:mx-0 md:grid md:overflow-visible md:px-0 md:pb-0"
@@ -24,62 +54,40 @@ export function StaysDirectory({ headingLevel = "h3", swipeOnPhones = false }: S
   const phoneWidth = swipeOnPhones ? "(min-width: 640px) 58vw, 82vw" : "100vw";
   const halfWidth = `(min-width: 1280px) 600px, (min-width: 768px) 50vw, ${phoneWidth}`;
   const thirdWidth = `(min-width: 1280px) 400px, (min-width: 768px) 33vw, ${phoneWidth}`;
+  const headingId = `category-${category.slug}`;
+
+  const grid = {
+    large: "md:grid-cols-2 md:gap-8",
+    mixed: "md:grid-cols-6 md:gap-x-6 md:gap-y-14",
+    grid: "md:grid-cols-3 md:gap-x-6 md:gap-y-14",
+  }[category.layout];
 
   return (
-    <div className="space-y-14 md:space-y-20 lg:space-y-24">
-      <section aria-labelledby="group-homes">
-        <GroupHeader id="group-homes" as={headingLevel} {...groups.homes} />
-        <div className={cn(row, "mt-6 md:mt-8 md:grid-cols-2 md:gap-8")}>
-          {homes.map((stay) => (
+    <section id={category.slug} aria-labelledby={headingId}>
+      <CategoryHeader id={headingId} as={headingLevel} title={category.title} intro={category.intro} />
+      <div className={cn(row, "mt-6 md:mt-8", grid)}>
+        {stays.map((stay, index) => {
+          const big = category.layout === "large" || (category.layout === "mixed" && index < 2);
+          return (
             <StayCard
-              key={stay.slug}
+              key={stay.id}
               stay={stay}
-              size="lg"
+              size={category.layout === "large" ? "lg" : "md"}
               headingLevel={cardHeading}
-              sizes={halfWidth}
-              className={slide}
+              sizes={big ? halfWidth : thirdWidth}
+              className={cn(
+                slide,
+                category.layout === "mixed" && (index < 2 ? "md:col-span-3" : "md:col-span-2"),
+              )}
             />
-          ))}
-        </div>
-      </section>
-
-      <section aria-labelledby="group-compact">
-        <GroupHeader id="group-compact" as={headingLevel} {...groups.compact} />
-        <div className={cn(row, "mt-6 md:mt-8 md:grid-cols-6 md:gap-x-6 md:gap-y-14")}>
-          {compact.map((stay, index) => (
-            <StayCard
-              key={stay.slug}
-              stay={stay}
-              headingLevel={cardHeading}
-              sizes={index < 2 ? halfWidth : thirdWidth}
-              className={cn(slide, index < 2 ? "md:col-span-3" : "md:col-span-2")}
-            />
-          ))}
-        </div>
-      </section>
-
-      {/* Hidden until the group has stays, so the page never shows an empty heading. */}
-      {value.length > 0 ? (
-        <section id="value-stays" aria-labelledby="group-value">
-          <GroupHeader id="group-value" as={headingLevel} {...groups.value} />
-          <div className={cn(row, "mt-6 md:mt-8 md:grid-cols-3 md:gap-x-6 md:gap-y-14")}>
-            {value.map((stay) => (
-              <StayCard
-                key={stay.slug}
-                stay={stay}
-                headingLevel={cardHeading}
-                sizes={thirdWidth}
-                className={slide}
-              />
-            ))}
-          </div>
-        </section>
-      ) : null}
-    </div>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 
-function GroupHeader({
+function CategoryHeader({
   id,
   as: Heading,
   title,
@@ -95,7 +103,7 @@ function GroupHeader({
       <Heading id={id} className="text-2xl font-semibold tracking-tight sm:text-3xl">
         {title}
       </Heading>
-      <p className="max-w-md text-muted md:text-right">{intro}</p>
+      {intro ? <p className="max-w-md text-muted md:text-right">{intro}</p> : null}
     </div>
   );
 }

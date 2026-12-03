@@ -1,21 +1,29 @@
 import type { NextConfig } from "next";
-import { stays } from "./src/data/stays";
+
+// Links from the previous site (/room1 ... /room7 and *.html pages). If a stay is
+// later renamed in the admin portal, its page redirects again to the new address.
+const legacyStays: Record<string, string> = {
+  room1: "ample-house",
+  room2: "wonk-studio",
+  room3: "jolly-house",
+  room4: "snug-studio",
+  room5: "comfy-pod",
+  room6: "chillax-pod",
+  room7: "light-house",
+};
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
 
-  async redirects() {
-    // Keep links to the previous site working (/room1 ... /room7, *.html pages).
-    const stayRedirects = stays.flatMap((stay) =>
-      stay.legacyPaths.map((source) => ({
-        source,
-        destination: `/stays/${stay.slug}`,
-        permanent: true,
-      })),
-    );
+  // Photos are stored ready-sized in Supabase Storage and served from its CDN,
+  // so Vercel's image optimisation is never used (it is metered).
+  images: { unoptimized: true },
 
+  async redirects() {
     return [
-      ...stayRedirects,
+      ...Object.entries(legacyStays).flatMap(([room, slug]) =>
+        [`/${room}`, `/${room}.html`].map((source) => ({ source, destination: `/stays/${slug}`, permanent: true })),
+      ),
       { source: "/index.html", destination: "/", permanent: true },
       { source: "/about.html", destination: "/about", permanent: true },
       { source: "/terms.html", destination: "/terms", permanent: true },
@@ -31,6 +39,20 @@ const nextConfig: NextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+        ],
+      },
+      {
+        source: "/admin/:path*",
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "X-Frame-Options", value: "DENY" },
+        ],
+      },
+      {
+        source: "/admin",
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "X-Frame-Options", value: "DENY" },
         ],
       },
       {

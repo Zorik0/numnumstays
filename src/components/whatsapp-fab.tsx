@@ -2,7 +2,6 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { bookingMessage, whatsappLink } from "@/data/site";
 import { cn } from "@/lib/cn";
 import { BrandIcon } from "./brand-icon";
 
@@ -12,7 +11,7 @@ import { BrandIcon } from "./brand-icon";
  * `data-booking-cta`), so there's only ever one WhatsApp button in view. Stay
  * pages have their own booking bar, and larger screens have one in the header.
  */
-export function WhatsAppFab() {
+export function WhatsAppFab({ href }: { href: string }) {
   const pathname = usePathname();
   // Hidden until the first measurement, so it never flashes in over the hero.
   const [otherCtaInView, setOtherCtaInView] = useState(true);
@@ -42,7 +41,7 @@ export function WhatsAppFab() {
 
   return (
     <a
-      href={whatsappLink(bookingMessage)}
+      href={href}
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Book on WhatsApp"
