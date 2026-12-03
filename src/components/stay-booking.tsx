@@ -39,7 +39,8 @@ export function BookingCard(props: BookingProps) {
           </a>
         ) : null}
       </div>
-      <p className="mt-5 text-sm text-mist">
+      {/* A div, not a p: the enquiry button brings its own dialog, which a paragraph can't contain. */}
+      <div className="mt-5 text-sm text-mist">
         {phone ? (
           <>
             Prefer to talk?{" "}
@@ -55,7 +56,7 @@ export function BookingCard(props: BookingProps) {
         >
           {phone ? "send an enquiry" : "Send an enquiry"}
         </EnquiryButton>
-      </p>
+      </div>
       <dl className="mt-6 grid grid-cols-2 gap-4 border-t border-white/10 pt-5 text-sm">
         <div>
           <dt className="text-mist">Check-in</dt>
